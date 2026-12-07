@@ -45,6 +45,11 @@ describe('compte rendu fabriqué par l’application', () => {
     expect(text(formLines({ catalog, sex: '', form: form({ values }) }))).toContain('Test des 10m : 18sec et 33 pas')
     expect(text(formLines({ catalog, sex: '', form: form({ values, choices: [choiceKey('marche.test_10m.aides', 'rollator')] }) }))).toContain('Test des 10m : 18sec et 33 pas, avec rollator')
   })
+  it('garde un test rempli hors du bilan prédéfini choisi', () => {
+    const context = { catalog, sex: '' as const, form: form({ preset: 'post_chute', values: { 'marche.test_10m.temps': '18', 'marche.test_10m.pas': '33' } }) }
+    expect(text(formLines(context))).toContain('Test des 10m : 18sec et 33 pas')
+    expect(formPlan(context).some(item => /10/.test(item))).toBe(true)
+  })
 
   it('choix unique, nombre, sections et ordre du bilan prédéfini', () => {
     const lines = formLines({ catalog, sex: 'F', form: form({ preset: 'marche_equilibre', values: { 'contexte.atcd.atcd': 'HTA', 'transferts.tug.temps': '18', 'transferts.assis_debout_30s.passages': '8', 'transferts.assis_debout_30s.accoudoirs': 'sans_accoudoirs' } }) })

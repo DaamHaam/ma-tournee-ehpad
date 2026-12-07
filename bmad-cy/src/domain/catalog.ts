@@ -230,7 +230,15 @@ export function formTitle({ catalog, form }: FormContext): string | null {
   return preset?.showTitle ? preset.reportTitle : null
 }
 // Lignes fabriquées par l’application à partir des éléments cochés, dans l’ordre du bilan (HTML restreint).
-export function formBlocks({ catalog, form, sex }: FormContext): Block[] { return buildReport(orderedRubrics(catalog, form.preset), catalog, formValues(form, catalog), sex) }
+// Rubriques du compte rendu : celles du bilan prédéfini dans son ordre, puis toutes les autres (un test rempli seul, hors du
+// bilan choisi, n’est jamais oublié) ; seules les rubriques remplies donnent une ligne.
+export function reportRubrics(catalog: Catalog, presetKey?: string): CatRubric[] {
+  const own = orderedRubrics(catalog, presetKey)
+  if (!presetKey) return own
+  const keys = new Set(own.map(rubric => rubric.key))
+  return [...own, ...orderedRubrics(catalog).filter(rubric => !keys.has(rubric.key))]
+}
+export function formBlocks({ catalog, form, sex }: FormContext): Block[] { return buildReport(reportRubrics(catalog, form.preset), catalog, formValues(form, catalog), sex) }
 export function formLines(context: FormContext): string[] { return formBlocks(context).map(blockHtml) }
 // Nombre de rubriques remplies (titres de section exclus).
 export function filledCount(blocks: Block[]): number { return blocks.reduce((total, block) => total + (block.kind === 'line' ? block.keys.length : 0), 0) }
@@ -239,7 +247,11 @@ export function rubricFilled(rubric: CatRubric, catalog: Catalog, values: Values
 export function formPlan({ catalog, form }: FormContext): string[] {
   const plan: string[] = []
   const opened = new Set<string>()
-  for (const rubric of orderedRubrics(catalog, form.preset)) {
+  const own = new Set(orderedRubrics(catalog, form.preset).map(rubric => rubric.key))
+  const values = formValues(form, catalog)
+  for (const rubric of reportRubrics(catalog, form.preset)) {
+    // Hors du bilan prédéfini : seulement les rubriques remplies.
+    if (!own.has(rubric.key) && !rubricFilled(rubric, catalog, values)) continue
     const section = rubric.section ? catalog.sections.find(item => item.key === rubric.section && !item.archived) : undefined
     if (section && !opened.has(section.key)) { opened.add(section.key); plan.push(`[${section.title}]`) }
     plan.push(rubric.reportLabel || rubric.title)

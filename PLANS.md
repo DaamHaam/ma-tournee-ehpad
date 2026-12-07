@@ -57,6 +57,8 @@ Décisions du 2026-11-27 : « ok pour tout » sur les propositions ci-dessous.
 - Production Convex (même contenu que le développement, site et applications branchés dessus) et suppression de la branche `dev` de l'organisateur : `organisateur-bilans/docs/A_FAIRE_MAC.md`.
 
 ## Tests à valider
+v0.44.1 :
+- Bilan « Post-chute » choisi + test des 10 m rempli dans les repères : ✨ l’ajoute au texte (correction venue de DATALS, 07/12).
 
 Plan 2 (v0.44.0) :
 - Mise à jour : après une publication, revenir dans l'application (sans la tuer) suffit à passer à la nouvelle version (vérifier le numéro en bas à droite) ; jamais de rechargement pendant un bilan ou une saisie.
