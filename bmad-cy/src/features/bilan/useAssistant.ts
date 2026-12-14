@@ -4,7 +4,7 @@ import { ANALYSIS_MODEL_SETTING, promptSetting, REASONING_SETTING } from './assi
 import { KEY_SETTING } from './dictation'
 import { chat, type Reasoning } from './openrouter'
 import { customPrompt, defaultPrompt, PROMPT_KINDS, type PromptKind } from './prompts'
-import { catalogPrompt } from '../../domain/catalog'
+import { catalogPrompt, catalogTerms, termsRule } from '../../domain/catalog'
 import { useLatestCatalog } from '../../storage/catalogStore'
 import { useOnline } from './useDictation'
 
@@ -25,8 +25,15 @@ export function useAssistant() {
   // La correction et la mise en forme du bilan restent rapides (sans réflexion) ; la réflexion vaut pour l’intégration des tests.
   const ask = (kind: PromptKind, user: string, json: boolean, preset?: string) => {
     if (!settings || unavailable) throw new Error(unavailable)
-    const system = kind === 'miseEnForme' && preset ? settings.prompt(kind, defaultPrompt(kind, catalogPrompt(catalog, preset))) : settings.prompts[kind]
+    const base = kind === 'miseEnForme' && preset ? settings.prompt(kind, defaultPrompt(kind, catalogPrompt(catalog, preset))) : settings.prompts[kind]
+    // Correction et mise en forme : termes communs de la dictée (catalogue, ex. « rollator ») ajoutés au prompt.
+    const system = kind === 'correction' || kind === 'miseEnForme' ? base + termsRule(catalogTerms(catalog)) : base
     return chat(settings.key, settings.model, system, user, json, fetch, () => performance.now(), kind === 'correction' || kind === 'miseEnForme' ? 'none' : settings.reasoning)
   }
-  return { unavailable, ask }
+  // Prompt fourni tel quel (« Contexte »), sans réflexion.
+  const askWith = (system: string, user: string) => {
+    if (!settings || unavailable) throw new Error(unavailable)
+    return chat(settings.key, settings.model, system, user, true, fetch, () => performance.now(), 'none')
+  }
+  return { unavailable, ask, askWith }
 }

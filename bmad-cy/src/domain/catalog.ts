@@ -169,6 +169,11 @@ export function fieldText(field: CatField, catalog: Pick<Catalog, 'fields' | 'mo
 
 // ——— Compte rendu ———
 
+// « avec » devant une valeur qui commence par « sans » (« sans aide technique ») ne s'écrit pas.
+export function partBefore(before: string, value: string): string {
+  return /^sans\b/i.test(value.trim()) ? before.replace(/\bavec\s*$/i, '') : before
+}
+
 export interface Line { label: string; style: ReportStyle; text: string; filled: boolean; labelAlone: boolean }
 export function buildLine(rubric: CatRubric, catalog: Pick<Catalog, 'fields' | 'modules'>, values: Values, sex: Sex = ''): Line {
   const fields = rubricFields(catalog, rubric.key)
@@ -180,7 +185,7 @@ export function buildLine(rubric: CatRubric, catalog: Pick<Catalog, 'fields' | '
     if (!value) continue
     if (text && part.sep) text += part.sep
     if (!text && part.sep === '\n') labelAlone = true
-    text += `${part.before}${value}${part.after}`
+    text += `${partBefore(part.before, value)}${value}${part.after}`
   }
   return { label: rubric.reportLabel, style: rubric.reportStyle, text, filled: text !== '', labelAlone }
 }
@@ -368,6 +373,21 @@ export function formMeasures(form: Pick<BilanForm, 'choices' | 'values'>, catalo
 export function catalogPrompt(catalog: Catalog, preset?: string): string | undefined {
   const prompts = catalog.prompts.filter(prompt => !prompt.archived && prompt.text.trim())
   return (preset ? prompts.find(prompt => prompt.presetKey === preset) : undefined)?.text ?? prompts.find(prompt => prompt.key === FORMAT_PROMPT)?.text
+}
+
+// Prompts communs aux deux applications (organisateur v0.10) : texte publié d’un prompt par sa clé (ex. « contexte »).
+export function sharedPrompt(catalog: Catalog, key: string): string | undefined {
+  return catalog.prompts.find(prompt => prompt.key === key && !prompt.archived && prompt.text.trim())?.text
+}
+// Termes que la dictée écorche (prompt « termes_dictee », une ligne par terme), joints aux requêtes de l’IA.
+export const TERMS_PROMPT = 'termes_dictee'
+export const DEFAULT_TERMS = ['rollator (et non « relator », sans majuscule)', 'passage assis-debout', 'accoudoirs (et non « un coudoir »)']
+export function catalogTerms(catalog: Catalog): string[] {
+  const text = sharedPrompt(catalog, TERMS_PROMPT)
+  return text ? [...new Set(text.split(/\r?\n/).map(line => line.replace(/^[-•]\s*/, '').trim()).filter(Boolean))] : DEFAULT_TERMS
+}
+export function termsRule(terms: string[]): string {
+  return terms.length ? `\n\nTermes du métier souvent mal transcrits par la dictée : écris-les avec cette orthographe et corrige les formes fautives signalées.\n${terms.map(term => `- ${term}`).join('\n')}` : ''
 }
 
 // ——— Versions connues de l’appareil ———

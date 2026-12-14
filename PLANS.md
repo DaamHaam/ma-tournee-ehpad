@@ -4,7 +4,7 @@ Règles : `charte-agents/CHARTE.md` (plans numérotés, rien n'est codé sans or
 
 ## État
 
-- **Plan à tester** : Plan 2 (v0.44.0, organisateur v0.9.0), Plan 1 (v0.43.0), et les livraisons v0.39.0 à v0.42.0, voir « Tests à valider »
+- **Plan à tester** : livraison v0.45.0 (commune avec DATALS et l'organisateur v0.10.0), Plan 2 (v0.44.0, organisateur v0.9.0), Plan 1 (v0.43.0), et les livraisons v0.39.0 à v0.42.0, voir « Tests à valider »
 - **Revue de code** : pas à jour — `revue-ok` est resté avant la v0.39.0 (commits v0.39.0 → v0.43.0 non revus)
 
 ## Plan 1 — à tester (livré en v0.43.0, organisateur v0.8.0)
@@ -33,6 +33,13 @@ Décisions du 2026-11-27 : « ok pour tout » sur les propositions ci-dessous.
 16. **Bouton Pause sur tous les chronomètres** (TUG simple et par étapes, 10 m, 6 min…), puis reprise.
 17. **Test des 10 m — aide technique facultative** (rollator, déambulateur à roues, canne…), reprise dans le compte rendu (« 18 s, 33 pas, avec rollator ») ; d'abord dans le catalogue de l'organisateur.
 
+## Livraison v0.45.0 — à tester (demande du 14/12 faite depuis DATALS : « les trois applications »)
+
+Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
+1. **Termes communs de la dictée** (prompt « Termes de la dictée » de l'organisateur, dont « rollator » et non « relator ») ajoutés au prompt de ✨ Corriger et de la mise en forme.
+2. **Bouton « Contexte »** dans le bilan libre (à côté de ✨) : quelques mots tirés des notes et bilans du patient sur le mois écoulé, envoyés anonymisés (accord du 09/12) ; proposition modifiable, « Ajouter en tête » ou « Refuser ». Prompt « contexte » du catalogue, copie de secours dans l'application.
+3. **« sans aide technique »** dans le module « Aides techniques » (organisateur) ; le compte rendu n'écrit pas « avec » devant (« …, sans aide technique »).
+
 ## Plan 3 — en préparation
 
 1. **Repères : l'étiquette du bilan prédéfini (ex. « Marche / équilibre ✕ ») recouvre les onglets de domaines** quand on les fait défiler. Il faut la placer autrement (les onglets ont déjà peu de place).
@@ -57,6 +64,10 @@ Décisions du 2026-11-27 : « ok pour tout » sur les propositions ci-dessous.
 - Production Convex (même contenu que le développement, site et applications branchés dessus) et suppression de la branche `dev` de l'organisateur : `organisateur-bilans/docs/A_FAIRE_MAC.md`.
 
 ## Tests à valider
+v0.45.0 :
+- Dicter « relator » puis ✨ : le texte écrit « rollator ».
+- Bilan libre d'un patient avec des notes ou bilans ce mois-ci : bouton « Contexte » → proposition « Contexte : … » sans nom ; la modifier, « Ajouter en tête » ; « Refuser » ne change rien.
+- Test des 10 m, aide technique « sans aide technique » : compte rendu « …, sans aide technique ».
 v0.44.1 :
 - Bilan « Post-chute » choisi + test des 10 m rempli dans les repères : ✨ l’ajoute au texte (correction venue de DATALS, 07/12).
 

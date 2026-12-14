@@ -28,6 +28,7 @@ export const ICONS = {
   hide: 'M6 9l6 6 6-6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  context: 'M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4',
 }
 
 // Retour vers la page d’origine (journée par défaut, onglet Bilans ou bilan libre si on en vient).

@@ -10,11 +10,12 @@ import { useAssistant } from './useAssistant'
 import { anonymizeWithMap, correctionRequest, formatRequest, parseCorrectionReply } from './assistant'
 import { filledMeasures, latestMeasures, measureHistory, previousTugSteps, starList, type Measure, type PreviousTugSteps, type StarItem } from '../../domain/mesures'
 import { pickRubric, rubricText, withoutRubric, type FlexInput } from '../../domain/marcheEquilibre'
-import { blockHtml, catalogFor, formBlocks, formHash, NS_COMMENT, rubricOfTest, formPlan, formTitle, hasFormContent, previousFormLines, type BilanForm } from '../../domain/catalog'
+import { sharedPrompt, blockHtml, catalogFor, formBlocks, formHash, NS_COMMENT, rubricOfTest, formPlan, formTitle, hasFormContent, previousFormLines, type BilanForm } from '../../domain/catalog'
 import { useLatestCatalog } from '../../storage/catalogStore'
 import { LastMeasures, RecognizedTests, type Recognized } from './RecognizedTests'
 import { ReperesPane, type PreviousLines } from './Reperes'
 import { useBilanCopy } from './useBilanCopy'
+import { CONTEXT_PROMPT_FALLBACK, CONTEXT_PROMPT_KEY, contextRequest, contextSince, contextSources, parseContextReply } from './contexte'
 import { FormatButtons, RichEditor, type FormatState, type RichEditorHandle } from './RichEditor'
 import { appendText, bilanHtml, escapeHtml, htmlToText, sanitizeBilanHtml } from './richText'
 import { useDictation } from './useDictation'
@@ -112,6 +113,26 @@ function BilanEditor({ date, id, back, label, entry, sex, previous, stars, tugSt
       if (tests.length) setRecognized({ measures: reply.measures, tests })
     } catch (cause) { setCorrection({ error: cause instanceof Error ? cause.message : 'Mise en forme impossible.' }) }
   }
+  // « Contexte » : quelques mots tirés des notes et bilans du mois écoulé, proposés en tête du bilan ; rien n’entre sans
+  // « Ajouter en tête », la phrase reste modifiable avant.
+  const [contextState, setContextState] = useState<{ busy?: boolean; text?: string; error?: string; empty?: boolean }>({})
+  const runContext = async () => {
+    setContextState({ busy: true })
+    try {
+      const days = await db.days.where('date').between(contextSince(date), date, true, true).toArray()
+      const sources = contextSources(days, id, date)
+      if (!sources.length) { setContextState({ empty: true }); return }
+      const prompt = sharedPrompt(catalog, CONTEXT_PROMPT_KEY) ?? CONTEXT_PROMPT_FALLBACK
+      const text = parseContextReply((await assistant.askWith(prompt, contextRequest(sources, [entry.patient.lastName, entry.patient.firstName], sex, date))).content, sex)
+      setContextState(text ? { text } : { empty: true })
+    } catch (cause) { setContextState({ error: cause instanceof Error ? cause.message : 'Contexte impossible.' }) }
+  }
+  const acceptContext = (text: string) => {
+    const line = escapeHtml(text.trim())
+    setContextState({})
+    if (!line) return
+    editor.current?.setHtml(htmlToText(latest.current).trim() ? `${line}<br>${latest.current}` : line)
+  }
   const undoCorrection = () => {
     if (correction.previous !== undefined) editor.current?.setHtml(correction.previous)
     if (correction.previousAi !== undefined) changeForm({ ...form, ai: correction.previousAi ?? undefined })
@@ -168,13 +189,30 @@ function BilanEditor({ date, id, back, label, entry, sex, previous, stars, tugSt
     </div>
     {keyboard
       ? <KeyboardBar dictation={dictation} left={<>{recognizedCount > 0 && <button type="button" className="recognized-count" onPointerDown={event => event.preventDefault()} onClick={() => toggleKeyboard(false)}>{recognizedCount} {recognizedCount > 1 ? 'tests reconnus' : 'test reconnu'}</button>}{aiButton('small')}</>} onHide={() => toggleKeyboard(false)} />
-      : <>{recognized && <RecognizedTests found={recognized} previous={previous} onSave={saveMeasures} onDismiss={() => setRecognized(null)} />}<DictationFooter dictation={dictation}
+      : <>{(contextState.text !== undefined || contextState.error || contextState.empty) && <ContextProposal key={contextState.text ?? contextState.error ?? 'vide'} state={contextState} onAccept={acceptContext} onDismiss={() => setContextState({})} />}{recognized && <RecognizedTests found={recognized} previous={previous} onSave={saveMeasures} onDismiss={() => setRecognized(null)} />}<DictationFooter dictation={dictation}
         extra={correction.error && <p className="field-error" role="alert">{correction.error}</p>}
         left={<>
           {aiButton()}
+          <BarButton label={contextState.busy ? 'Contexte en cours' : 'Proposer un contexte (mois écoulé)'} icon={ICONS.context} disabled={!!assistant.unavailable || contextState.busy} onClick={() => void runContext()} />
           {correction.previous !== undefined && <BarButton label={correction.previousAi !== undefined ? 'Annuler la mise en forme' : 'Annuler la correction'} icon={ICONS.undo} onClick={undoCorrection} />}
           <BarButton label="Aller à la ligne" icon={ICONS.newline} size={24} onClick={() => editor.current?.insertLineBreak()} />
         </>}
         /></>}
+  </div>
+}
+
+// Contexte proposé par l’IA : modifiable, « Ajouter en tête » le place au début du bilan, « Refuser » l’écarte.
+function ContextProposal({ state, onAccept, onDismiss }: { state: { text?: string; error?: string; empty?: boolean }; onAccept: (text: string) => void; onDismiss: () => void }) {
+  const [text, setText] = useState(state.text ?? '')
+  return <div className="context-proposal" role="region" aria-label="Contexte proposé">
+    {state.text !== undefined
+      ? <>
+        <textarea value={text} rows={2} autoComplete="off" aria-label="Contexte à ajouter en tête du bilan" onChange={event => setText(event.target.value)} />
+        <div className="context-actions">
+          <button type="button" className="primary" disabled={!text.trim()} onClick={() => onAccept(text)}>Ajouter en tête</button>
+          <button type="button" onClick={onDismiss}>Refuser</button>
+        </div>
+      </>
+      : <div className="context-actions"><span>{state.error ?? 'Rien d’utile ce mois-ci.'}</span><button type="button" aria-label="Fermer" onClick={onDismiss}>✕</button></div>}
   </div>
 }
