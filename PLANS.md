@@ -51,6 +51,12 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - pour chaque position d'équilibre (pieds joints, semi-tandem, tandem) : une case « 10 s tenues » (vaut 10 s, sans chronométrer) et une case « impossible » (vaut 0, sans taper 0) ;
    - pour les 5 levers de chaise : une case « impossible » (pas de temps ; aujourd'hui il existe déjà « Lever impossible bras croisés », à vérifier / simplifier) ;
    - points et score /12 calculés avec ces cases, compte rendu cohérent.
+6. **Pointage — jours traités** (demande du 16/12) : jours du plus ancien au plus récent ; dans chaque carte, une case « Traité » ; un jour coché reste affiché (et décochable) tant qu'on est sur la page, et n'apparaît plus la fois suivante. On reprend ainsi directement au plus ancien jour non traité (tous les 2 mois). À décider :
+   - accès aux jours traités masqués (lien « Voir les N jours traités » en bas ?) ;
+   - premier usage : tous les jours passés seraient « non traités » → bouton « Tout marquer traité jusqu'au … » ou se servir du « Début de session » ;
+   - lien avec le « Début de session » et l'export (⇪) : indépendants ou non ;
+   - un jour traité modifié ensuite dans la journée (A ou B ajouté) : reste masqué ou revient ;
+   - raccourcis par mois en haut : à garder, retirer ou remettre dans l'ordre croissant.
 
 
 ## Plan 4 — pour plus tard
