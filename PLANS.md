@@ -51,13 +51,16 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - pour chaque position d'équilibre (pieds joints, semi-tandem, tandem) : une case « 10 s tenues » (vaut 10 s, sans chronométrer) et une case « impossible » (vaut 0, sans taper 0) ;
    - pour les 5 levers de chaise : une case « impossible » (pas de temps ; aujourd'hui il existe déjà « Lever impossible bras croisés », à vérifier / simplifier) ;
    - points et score /12 calculés avec ces cases, compte rendu cohérent.
-6. **Pointage — jours traités** (demande du 16/12) : jours du plus ancien au plus récent ; dans chaque carte, une case « Traité » ; un jour coché reste affiché (et décochable) tant qu'on est sur la page, et n'apparaît plus la fois suivante. On reprend ainsi directement au plus ancien jour non traité (tous les 2 mois). À décider :
-   - accès aux jours traités masqués (lien « Voir les N jours traités » en bas ?) ;
-   - premier usage : tous les jours passés seraient « non traités » → bouton « Tout marquer traité jusqu'au … » ou se servir du « Début de session » ;
-   - lien avec le « Début de session » et l'export (⇪) : indépendants ou non ;
-   - un jour traité modifié ensuite dans la journée (A ou B ajouté) : reste masqué ou revient ;
-   - raccourcis par mois en haut : à garder, retirer ou remettre dans l'ordre croissant.
-
+6. **Pointage — jours traités** (16/12) : jours du plus ancien au plus récent ; dans chaque carte, une case « Traité » ; un jour coché reste affiché (et décochable) tant qu'on est sur la page, et n'apparaît plus la fois suivante (même s'il est modifié ensuite dans la journée). On reprend ainsi au plus ancien jour non traité.
+   - Lien en bas « Voir les N jours traités » pour les réafficher si besoin.
+   - Premier usage : tous les jours jusqu'au 30/11/2026 comptent comme traités (pointés autrement) ; la liste commence en décembre 2026.
+   - Indépendant de l'export définitif (⇪).
+   - Raccourcis par mois en haut : retirés.
+7. **Pointage — export définitif proposé par défaut** : les deux mois entiers précédant la période en cours (en décembre : octobre et novembre ; en février : décembre et janvier), dates modifiables en cas de retard.
+8. **Export définitif — pause** : le mot « Pause » n'apparaît plus ; un patient en pause va dans « Pas vus », avec son motif entre parenthèses s'il y en a un.
+9. **Pointage — totaux de la carte** : A, B et rouges (prévus non vus) comptés, plus le total en évidence (ex. « 8 A · 1 B · 1 ✕ — 10 ») ; un rouge compte tant qu'il n'est pas descendu dans « Non pointés ».
+10. **Pointage — compteur de retraits** (petit chiffre = nombre de fois où un B a été descendu dans « Non pointés ») : remis à zéro tous les 2 mois, sans s'effacer pendant qu'on pointe en plusieurs fois.
+   - À décider : compteur calculé par période de 2 mois (octobre-novembre, décembre-janvier…) d'après la date de la carte, ce qui rend inutile le champ « Début de session » ; lettre ou signe des rouges dans les totaux ; patient vu puis mis en pause le même jour (export définitif : rien sur la pause ?).
 
 ## Plan 4 — pour plus tard
 
