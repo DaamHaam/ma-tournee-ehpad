@@ -362,6 +362,15 @@ export class TourRepository {
       await this.database.days.where('date').anyOf(dates).modify(day => { day.pointageExportedAt = at })
     })
   }
+  // Case « Traité » de la vue Pointage : date du jour où on l’a cochée, retirée en la décochant.
+  async setPointageDone(date: string, done: string | null): Promise<void> {
+    await this.database.transaction('rw', this.database.days, async () => {
+      const day = await this.database.days.get(date)
+      if (!day) throw new Error('Cette journée n’existe pas.')
+      if (done) day.pointageDone = done; else delete day.pointageDone
+      await this.database.days.put(day)
+    })
+  }
   async daysBetween(start: string, end: string): Promise<Day[]> {
     if (!validDate(start) || !validDate(end) || start > end) throw new Error('La date de début doit précéder ou être égale à la date de fin.')
     return this.database.days.where('date').between(start, end, true, true).toArray()

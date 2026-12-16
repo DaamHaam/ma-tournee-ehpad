@@ -4,7 +4,7 @@ Règles : `charte-agents/CHARTE.md` (plans numérotés, rien n'est codé sans or
 
 ## État
 
-- **Plan à tester** : livraison v0.45.0 (commune avec DATALS et l'organisateur v0.10.0), Plan 2 (v0.44.0, organisateur v0.9.0), Plan 1 (v0.43.0), et les livraisons v0.39.0 à v0.42.0, voir « Tests à valider »
+- **Plan à tester** : Plan 3 — pointage (v0.46.0), livraison v0.45.0 (commune avec DATALS et l'organisateur v0.10.0), Plan 2 (v0.44.0, organisateur v0.9.0), Plan 1 (v0.43.0), et les livraisons v0.39.0 à v0.42.0, voir « Tests à valider »
 - **Revue de code** : pas à jour — `revue-ok` est resté avant la v0.39.0 (commits v0.39.0 → v0.43.0 non revus)
 
 ## Plan 1 — à tester (livré en v0.43.0, organisateur v0.8.0)
@@ -51,19 +51,11 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - pour chaque position d'équilibre (pieds joints, semi-tandem, tandem) : une case « 10 s tenues » (vaut 10 s, sans chronométrer) et une case « impossible » (vaut 0, sans taper 0) ;
    - pour les 5 levers de chaise : une case « impossible » (pas de temps ; aujourd'hui il existe déjà « Lever impossible bras croisés », à vérifier / simplifier) ;
    - points et score /12 calculés avec ces cases, compte rendu cohérent.
-6. **Pointage — jours traités** (16/12) : jours du plus ancien au plus récent ; dans chaque carte, une case « Traité » ; un jour coché reste affiché (et décochable) tant qu'on est sur la page, et n'apparaît plus la fois suivante (même s'il est modifié ensuite dans la journée). On reprend ainsi au plus ancien jour non traité.
-   - Lien en bas « Voir les N jours traités » pour les réafficher si besoin.
-   - Premier usage : tous les jours jusqu'au 30/11/2026 comptent comme traités (pointés autrement) ; la liste commence en décembre 2026.
-   - Indépendant de l'export définitif (⇪).
-   - Raccourcis par mois en haut : retirés.
-7. **Pointage — export définitif proposé par défaut** : les deux mois entiers précédant la période en cours (en décembre : octobre et novembre ; en février : décembre et janvier), dates modifiables en cas de retard.
-8. **Export définitif — pause** : le mot « Pause » n'apparaît plus ; un patient en pause va dans « Pas vus », avec son motif entre parenthèses s'il y en a un.
-9. **Pointage — totaux de la carte** : A, B et rouges (prévus non vus, signe ✕) comptés, plus le total (ex. « 8 A · 1 B · 1 ✕ — 10 ») ; un rouge compte tant qu'il n'est pas descendu dans « Non pointés ». Le **total visé** (10, ± 1 par signe H du jour) est toujours affiché, plus en évidence que le reste.
-10. **Pointage — ordre dans la carte** : bleus (A), puis oranges (B), puis rouges en bas (au lieu de l'ordre de la tournée).
-11. **Pointage — une journée par écran** : chaque carte prend la page entière ; glisser pour passer à la journée d'avant ou d'après (remplace le défilement vers le bas du point 6).
-12. **Pointage — compteur de retraits** (petit chiffre = nombre de fois où un B a été descendu dans « Non pointés ») : remis à zéro à chaque nouvelle période de pointage, sans s'effacer pendant qu'on pointe en plusieurs fois ; le champ « Début de session » disparaît.
-   - Accord pour une période de 2 mois, mais il arrive de facturer 3 mois d'un coup : à décider entre période fixe de 2 mois et « depuis le dernier export définitif » (voir réponse du 16/12).
-   - À décider : patient vu puis mis en pause le même jour (export définitif : rien sur la pause ?) ; flèches ‹ › en plus du glissement, pour l'ordinateur.
+6 à 12. **Pointage** : livrés en v0.46.0 (16/12), voir plus bas « Plan 3 — pointage (v0.46.0) » et « Tests à valider ».
+
+## Plan 3 — pointage (livré en v0.46.0)
+
+Une journée par écran du plus ancien au plus récent (glisser, flèches ‹ ›), case « Traité » (jours masqués à l'ouverture suivante, tout ce qui précède décembre 2026 traité d'office, « Voir les N jours traités »), bleus puis oranges puis rouges, totaux A · B · ✕ avec total et total visé, export définitif sans le mot « pause », période d'export et compteurs de retraits depuis le dernier export (champ « Début de session » et raccourcis par mois retirés).
 
 ## Plan 4 — pour plus tard
 
@@ -76,6 +68,12 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
 - Production Convex (même contenu que le développement, site et applications branchés dessus) et suppression de la branche `dev` de l'organisateur : `organisateur-bilans/docs/A_FAIRE_MAC.md`.
 
 ## Tests à valider
+v0.46.0 (pointage, iPhone) :
+- La vue s'ouvre sur le plus ancien jour non traité (décembre 2026) ; rien d'octobre ni de novembre ; glisser passe au jour suivant ou précédent.
+- Dans chaque carte : bleus, puis oranges, puis rouges ; « 8 A · 1 B · 1 ✕ = 10 » et « visé 11 » selon les signes H ; descendre un rouge fait baisser le total.
+- Cocher « Traité » : le jour reste là ; quitter la vue et revenir : il n'apparaît plus ; « Voir les N jours traités » le réaffiche.
+- Export : propose octobre et novembre en décembre (ou du mois qui suit le dernier export) ; un patient en pause apparaît dans « Pas vus » avec son motif, sans le mot « pause ».
+- Petit chiffre des B retirés : garde son compte en pointant en plusieurs fois, repart de zéro après l'export.
 v0.45.0 :
 - Dicter « relator » puis ✨ : le texte écrit « rollator ».
 - Bilan libre d'un patient avec des notes ou bilans ce mois-ci : bouton « Contexte » → proposition « Contexte : … » sans nom ; la modifier, « Ajouter en tête » ; « Refuser » ne change rien.

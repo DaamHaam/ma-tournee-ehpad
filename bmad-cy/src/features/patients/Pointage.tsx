@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { moodSigns, parseDate, shortName, validDate, type Day } from '../../domain/model'
-import { pointageDays, pointageMonths, pointageView, previousMonthStart, removedCounts, SESSION_START_SETTING, twoMonthsEnd, type BelowKind, type ChipKind } from '../../domain/pointage'
+import { moodSigns, parseDate, shortName, type Day, type Patient } from '../../domain/model'
+import { exportPeriod, isTreated, lastExportedDate, pointageDays, pointageView, removedCounts, TREATED_BEFORE, type BelowKind, type ChipKind } from '../../domain/pointage'
 import { useSave } from '../../app/SaveContext'
 import { useToday } from '../../app/useToday'
 import { db } from '../../storage/database'
@@ -10,49 +10,80 @@ import { exportPointage } from '../exports/exportTxt'
 import { copyText } from '../exports/clipboard'
 import { downloadFile } from '../exports/saveFile'
 
-const monthLabel = (month: string) => parseDate(`${month}-01`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-const dayLabel = (date: string) => parseDate(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const dayLabel = (date: string) => parseDate(date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const shortDate = (date: string) => parseDate(date).toLocaleDateString('fr-FR')
 
 const CHIP_LABEL: Record<ChipKind, string> = { A: 'séance A', B: 'séance B', red: 'prévu non vu, à dépointer' }
 const BELOW_LABEL: Record<BelowKind, string> = { removed: 'retiré du pointage', done: 'dépointé', unplanned: 'non prévu' }
 const chipClass: Record<ChipKind, string> = { A: 'a', B: 'b', red: 'red' }
 
-// Vue Pointage (pointage définitif) : jours pointés du plus récent au plus ancien. En haut, A en bleu, B en orange et,
-// en rouge, les patients prévus (L, J, V) mais pas vus, à dépointer ; toucher un patient le descend dans « Non pointés »,
-// un second toucher le remonte. Les signes H et la capacité du jour (10 ± 1 sans signe) suivent la date.
+// Vue Pointage (pointage définitif) : une journée par écran, du plus ancien au plus récent, que l’on fait glisser (ou flèches ‹ ›).
+// En haut, A en bleu, puis B en orange, puis en rouge les patients prévus (L, J, V) mais pas vus, à dépointer ; toucher un patient
+// le descend dans « Non pointés », d’où il se remonte. Totaux A, B, ✕ (rouges), total et total visé selon les signes H (10 ± 1 sans
+// signe). La case « Traité » masque le jour à l’ouverture suivante (pas tout de suite, pour continuer à le voir).
 export function Pointage() {
   const allDays = useLiveQuery(() => db.days.toArray(), [])
   const patients = useLiveQuery(async () => new Map((await db.patients.toArray()).map(patient => [patient.id, patient])), [])
-  const days = useMemo(() => pointageDays(allDays ?? []), [allDays])
-  const months = useMemo(() => pointageMonths(days), [days])
+  if (!allDays || !patients) return null
+  return <>
+    <PointageExport days={allDays} />
+    <PointageDays allDays={allDays} patients={patients} />
+  </>
+}
+
+function PointageDays({ allDays, patients }: { allDays: Day[]; patients: Map<string, Patient> }) {
+  const today = useToday()
   const { run } = useSave()
+  // Jours déjà traités à l’ouverture de la vue : masqués jusqu’à la prochaine visite ; un jour coché pendant la visite reste affiché.
+  const [hiddenAtOpen] = useState(() => new Set(allDays.filter(isTreated).map(day => day.date)))
+  const [showTreated, setShowTreated] = useState(false)
   // Patient de « non pointés » touché : choix de la couleur pour le remonter (une ligne de trois boutons sous la journée).
   const [choosing, setChoosing] = useState('')
-  // Début de la session de pointage (réglage) : compte des B retirés par patient depuis cette date, et période d’export par défaut.
-  const sessionStart = useLiveQuery(async () => (await db.settings.get(SESSION_START_SETTING))?.value ?? '', [])
-  const counts = useMemo(() => removedCounts(allDays ?? [], sessionStart ?? ''), [allDays, sessionStart])
-  if (!allDays || !patients || sessionStart === undefined) return null
-  const removed = (id: string) => counts.get(id) ? <span className="pointage-removed" title={`Retiré ${counts.get(id)} fois depuis le début de la session`} aria-hidden="true">{counts.get(id)}</span> : null
-  const removedLabel = (id: string) => counts.get(id) ? `, retiré ${counts.get(id)} fois depuis le début de la session` : ''
-  const jump = (month: string) => document.getElementById(`pointage-${month}`)?.scrollIntoView({ block: 'start' })
+  const [index, setIndex] = useState(0)
+  const strip = useRef<HTMLDivElement>(null)
+  const all = useMemo(() => pointageDays(allDays), [allDays])
+  const days = useMemo(() => showTreated ? all : all.filter(day => !hiddenAtOpen.has(day.date)), [all, showTreated, hiddenAtOpen])
+  const hiddenCount = all.length - all.filter(day => !hiddenAtOpen.has(day.date)).length
+  // Compteur de retraits : depuis le dernier jour exporté (période de pointage en cours).
+  const counts = useMemo(() => removedCounts(allDays, lastExportedDate(allDays)), [allDays])
+  const go = (target: number, behavior: ScrollBehavior = 'smooth') => {
+    const element = strip.current
+    if (element) element.scrollTo({ left: target * element.clientWidth, behavior })
+  }
+  // Afficher les jours traités : ils viennent avant ; on reste sur le premier jour non traité.
+  const firstOpen = days.findIndex(day => !hiddenAtOpen.has(day.date))
+  useEffect(() => { go(showTreated ? Math.max(firstOpen, 0) : 0, 'instant') }, [showTreated]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!all.length) return <div className="empty-state"><h2>Aucune séance pointée</h2></div>
+  const current = Math.min(index, Math.max(days.length - 1, 0))
+  const removed = (id: string) => counts.get(id) ? <span className="pointage-removed" title={`Retiré ${counts.get(id)} fois depuis le dernier export`} aria-hidden="true">{counts.get(id)}</span> : null
+  const removedLabel = (id: string) => counts.get(id) ? `, retiré ${counts.get(id)} fois depuis le dernier export` : ''
   const unpoint = (date: string, id: string) => void run(() => repository.unpoint(date, id))
   const repoint = (date: string, id: string, kind: ChipKind) => { setChoosing(''); void run(() => repository.repoint(date, id, kind)) }
+  const setDone = (date: string, done: boolean) => void run(() => repository.setPointageDone(date, done ? today : null))
+  const toggle = hiddenCount > 0 && <button type="button" className="link-button pointage-toggle" onClick={() => setShowTreated(!showTreated)}>{showTreated ? 'Masquer les jours traités' : hiddenCount > 1 ? `Voir les ${hiddenCount} jours traités` : 'Voir le jour traité'}</button>
+  if (!days.length) return <div className="empty-state"><h2>Tous les jours sont traités</h2>{toggle}</div>
   return <>
-    <label className="pointage-session">Début de session <input type="date" value={sessionStart} onChange={event => { const value = event.target.value; if (!value || validDate(value)) void run(() => repository.setSetting(SESSION_START_SETTING, value)) }} /></label>
-    <PointageExport key={sessionStart} days={allDays} sessionStart={sessionStart} />
-    {!days.length ? <div className="empty-state"><h2>Aucune séance pointée</h2></div> : <>
-      <label className="pointage-month">Aller au mois <select value="" onChange={event => jump(event.target.value)}><option value="" disabled>Choisir…</option>{months.map(month => <option key={month} value={month}>{monthLabel(month)}</option>)}</select></label>
-      {months.map(month => <section key={month} id={`pointage-${month}`} className="pointage-month-block" aria-label={monthLabel(month)}>
-        <h2 className="pointage-month-title">{monthLabel(month)}</h2>
-        {days.filter(day => day.date.startsWith(month)).map(day => {
-          const view = pointageView(day, patients)
-          const signs = moodSigns(day.mood)
-          return <article key={day.date} className="pointage-day card">
+    <div className="pointage-nav">
+      <button type="button" aria-label="Jour précédent" disabled={current === 0} onClick={() => go(current - 1)}>‹</button>
+      <span>{current + 1} / {days.length}</span>
+      <button type="button" aria-label="Jour suivant" disabled={current >= days.length - 1} onClick={() => go(current + 1)}>›</button>
+    </div>
+    <div ref={strip} className="pointage-strip" onScroll={event => setIndex(Math.round(event.currentTarget.scrollLeft / Math.max(event.currentTarget.clientWidth, 1)))}>
+      {days.map(day => {
+        const view = pointageView(day, patients)
+        const signs = moodSigns(day.mood)
+        const early = day.date < TREATED_BEFORE
+        return <div key={day.date} className="pointage-slide">
+          <article className="pointage-day card" aria-label={dayLabel(day.date)}>
             <header>
               <h3>{dayLabel(day.date)}{signs && <span className="pointage-mood"> {signs}</span>}{day.pointageExportedAt && <span className="pointage-exported" title={`Exporté le ${shortDate(day.pointageExportedAt)}`}> ⇪<span className="sr-only"> (exporté le {shortDate(day.pointageExportedAt)})</span></span>}</h3>
-              <span className={`pointage-count${view.warning ? ' warning' : ''}`}>{view.a} A · {view.b} B{view.warning && <span className="pointage-warning" title={`Capacité ${view.capacity} ± 1`}> ⚠ {view.a + view.b} pour {view.capacity} ± 1</span>}</span>
+              <label className="pointage-done" title={early ? 'Pointé avant décembre 2026' : undefined}><input type="checkbox" checked={isTreated(day)} disabled={early} onChange={event => setDone(day.date, event.target.checked)} /> Traité</label>
             </header>
+            <p className={`pointage-count${view.warning ? ' warning' : ''}`}>
+              <span>{view.a} A · {view.b} B{view.red > 0 && <> · {view.red} ✕</>}</span>
+              <span className="pointage-total" aria-label={`Total ${view.total}`}>= {view.total}</span>
+              <span className="pointage-target" title={`Total visé ${view.capacity} ± 1`}>visé <strong>{view.capacity}</strong></span>
+            </p>
             {!!view.top.length && <ul className="pointage-chips">{view.top.map(({ id, entry, kind }) => <li key={id}>
               <button type="button" className={`pointage-chip ${chipClass[kind]}`} aria-label={`${shortName(entry.patient)}, ${CHIP_LABEL[kind]}${removedLabel(id)}`} onClick={() => unpoint(day.date, id)}>
                 <span className="pointage-name">{shortName(entry.patient)}{removed(id)}</span>
@@ -69,20 +100,22 @@ export function Pointage() {
               </div>)}
             </div>}
           </article>
-        })}
-      </section>)}
-    </>}
+        </div>
+      })}
+    </div>
+    {toggle}
   </>
 }
 
 // Export du pointage définitif sur une période : format de l’export de la journée sans les signes H ni les séances retirées.
 // Copier, télécharger ou partager marque les jours exportés (⇪), pour voir plus tard où l’on s’était arrêté.
-// Période par défaut : depuis le début de session, sur deux mois ronds ; sans début de session, depuis le 1er du mois précédent.
-function PointageExport({ days, sessionStart }: { days: Day[]; sessionStart: string }) {
+// Période par défaut : du lendemain du dernier jour exporté à la fin du mois précédent ; sinon les deux mois entiers précédents.
+function PointageExport({ days }: { days: Day[] }) {
   const today = useToday()
   const { run } = useSave()
-  const [start, setStart] = useState(() => sessionStart || previousMonthStart(today))
-  const [end, setEnd] = useState(() => sessionStart ? twoMonthsEnd(sessionStart) : today)
+  const [period] = useState(() => exportPeriod(today, lastExportedDate(days)))
+  const [start, setStart] = useState(period.start)
+  const [end, setEnd] = useState(period.end)
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState(false)
   const valid = !!start && !!end && start <= end

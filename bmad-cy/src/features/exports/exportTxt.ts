@@ -21,21 +21,24 @@ function exportName(entry: Entry, entries: Entry[]): string {
 }
 // Seuls la séance, la note et la pause entrent dans le TXT ; le bilan reste dans l'application.
 function exported(entry: Entry): boolean { return entry.session !== null || entry.note.trim() !== '' || entry.pause !== undefined }
-export function exportTxt(days: Day[], { mood = true }: { mood?: boolean } = {}): string {
+// pauseLine : export de la journée, pause sur sa propre ligne et rappelée après un patient vu ; sinon (pointage définitif) le mot
+// « pause » n’apparaît pas : un patient en pause non vu va dans « Pas vus » avec son motif, un patient vu reste parmi les vus.
+export function exportTxt(days: Day[], { mood = true, pauseLine = true }: { mood?: boolean; pauseLine?: boolean } = {}): string {
   return [...days].sort((a, b) => a.date.localeCompare(b.date)).filter(day => Object.values(day.entries).some(exported) || (mood && day.mood !== null) || day.comment.trim()).map(day => {
     const entries = day.order.flatMap(id => day.entries[id] ? [day.entries[id]] : [])
     // Patient vu puis mis en pause le même jour : la pause suit la note entre parenthèses.
     const pauseNote = (entry: Entry) => entry.pause === undefined ? '' : ` (pause${compact(entry.pause) ? ` : ${compact(entry.pause)}` : ''})`
-    const format = (entry: Entry) => `${exportName(entry, entries)}${entry.note.trim() ? ` (${compact(entry.note)})` : ''}${entry.session !== null ? pauseNote(entry) : ''}`
-    const seen = entries.filter(entry => entry.session !== null).map(format).join(' ')
-    const unseen = entries.filter(entry => entry.session === null && entry.pause === undefined && entry.note.trim()).map(format).join(' ')
+    const format = (entry: Entry) => `${exportName(entry, entries)}${entry.note.trim() ? ` (${compact(entry.note)})` : ''}${entry.session !== null && pauseLine ? pauseNote(entry) : ''}`
     // Pause : le motif entre parenthèses, la note éventuelle à la suite.
-    const paused = entries.filter(entry => entry.session === null && entry.pause !== undefined).map(entry => [exportName(entry, entries), compact(entry.pause!) && `(${compact(entry.pause!)})`, entry.note.trim() && `(${compact(entry.note)})`].filter(Boolean).join(' ')).join(' ')
+    const formatPaused = (entry: Entry) => [exportName(entry, entries), compact(entry.pause!) && `(${compact(entry.pause!)})`, entry.note.trim() && `(${compact(entry.note)})`].filter(Boolean).join(' ')
+    const seen = entries.filter(entry => entry.session !== null).map(format).join(' ')
+    const unseen = entries.filter(entry => entry.session === null && (entry.pause === undefined ? entry.note.trim() : !pauseLine)).map(entry => entry.pause === undefined ? format(entry) : formatPaused(entry)).join(' ')
+    const paused = pauseLine ? entries.filter(entry => entry.session === null && entry.pause !== undefined).map(formatPaused).join(' ') : ''
     // Les signes du niveau H suivent la date sur la même ligne ; le commentaire général garde sa ligne.
     const heading = [parseDate(day.date).toLocaleDateString('fr-FR'), mood ? moodSigns(day.mood) : ''].filter(Boolean).join(' ')
     return [heading, compact(day.comment), seen, unseen ? `Pas vus : ${unseen}` : '', paused ? `Pause : ${paused}` : ''].filter(Boolean).join('\n')
   }).join('\n\n')
 }
-// Export du pointage définitif : format de l’export de la journée (commentaire, Pas vus, Pause), sans les signes H
+// Export du pointage définitif : format de l’export de la journée (commentaire, Pas vus), sans les signes H, sans le mot « pause »
 // ni les séances retirées dans la vue Pointage.
-export function exportPointage(days: Day[]): string { return exportTxt(days.map(withoutUnpointed), { mood: false }) }
+export function exportPointage(days: Day[]): string { return exportTxt(days.map(withoutUnpointed), { mood: false, pauseLine: false }) }

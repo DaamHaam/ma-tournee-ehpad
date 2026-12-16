@@ -68,7 +68,7 @@ function checkDay(value: unknown): Day {
     entries[id] = { ...entry, patient: checkSnapshot(entry.patient, id) } as Day['entries'][string]
   }
   const day = { mood: null, comment: '', ...value, entries } as Day
-  if (!isString(day.comment) || (day.pointageExportedAt !== undefined && !isString(day.pointageExportedAt)) || !(day.mood === null || [-3, -2, -1, 0, 1, 2, 3].includes(day.mood))) throw new Error(INVALID)
+  if (!isString(day.comment) || (day.pointageExportedAt !== undefined && !isString(day.pointageExportedAt)) || (day.pointageDone !== undefined && !isString(day.pointageDone)) || !(day.mood === null || [-3, -2, -1, 0, 1, 2, 3].includes(day.mood))) throw new Error(INVALID)
   return day
 }
 // Carnet des médecins (après la v0.34) : absent des anciennes sauvegardes ; champs facultatifs complétés à vide.

@@ -784,70 +784,102 @@ test('tableau des patients : cases et menus, ordonnance en couleur, remise à z�
   await expect(page.locator('.patient-list')).toBeVisible()
 })
 
-test('pointage définitif : vus en bleu et orange, prévus non vus en rouge, non pointés dessous, H et capacité, export sans les retirés', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-10-07T10:00:00'))
+test('pointage définitif : un jour par écran, bleus puis oranges puis rouges, totaux et total visé, jours traités, export sans les retirés', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-10T10:00:00'))
   // Jours de séance : Petit le lundi, jeudi, vendredi ; Robert le jeudi seulement.
   await page.goto('/#/patients?vue=tableau')
   await page.getByRole('combobox', { name: 'Séances Petit Jeanne' }).selectOption('LJV')
   await page.getByRole('combobox', { name: 'Séances Robert Paul' }).selectOption('J')
   await expect(page.getByRole('combobox', { name: 'Séances Robert Paul' })).toHaveValue('J')
-  // Jeudi 3 septembre : Martin A avec note, Bernard B, niveau H « -- ».
-  await page.goto('/#/?date=2026-09-03')
-  await page.getByRole('button', { name: 'A pour Martin Alice' }).click()
+  // Vendredi 27 novembre 2026 : pointé autrement (avant décembre 2026), donc déjà traité.
+  await page.goto('/#/?date=2026-11-27')
+  await page.getByRole('button', { name: 'A pour Petit Jeanne' }).click()
+  await expect(page.getByRole('button', { name: 'A pour Petit Jeanne' })).toHaveAttribute('aria-pressed', 'true')
+  // Jeudi 7 janvier : Martin A avec note, Bernard B, niveau H « -- ».
+  await page.goto('/#/?date=2027-01-07')
   await page.getByRole('button', { name: 'B pour Bernard Louis' }).click()
+  await page.getByRole('button', { name: 'A pour Martin Alice' }).click()
   await page.getByRole('button', { name: /Note pour Martin Alice/ }).click()
   await page.getByLabel('Note du jour pour Martin Alice').fill('marche couloir')
   await page.getByLabel('Commentaire général').fill('réunion')
   await page.getByRole('button', { name: 'H--', exact: true }).click()
   await expect(page.getByRole('button', { name: 'H--', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  // Vendredi 28 août : Petit A.
-  await page.goto('/#/?date=2026-08-28')
+  // Vendredi 8 janvier : Petit A.
+  await page.goto('/#/?date=2027-01-08')
   await page.getByRole('button', { name: 'A pour Petit Jeanne' }).click()
   await expect(page.getByRole('button', { name: 'A pour Petit Jeanne' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.goto('/#/patients')
   await page.getByRole('button', { name: 'Pointage' }).click()
   await expect(page).toHaveURL(/vue=pointage/)
-  await expect(page.locator('.pointage-day h3').first()).toContainText(/3 septembre/i)
-  await expect(page.getByRole('combobox', { name: 'Aller au mois' }).locator('option')).toHaveText(['Choisir…', 'septembre 2026', 'août 2026'])
-  const september = page.locator('.pointage-day').filter({ hasText: /3 septembre/i })
-  const martin = september.getByRole('button', { name: 'Martin A., séance A' })
+  // Du plus ancien au plus récent, novembre masqué ; une journée par écran.
+  await expect(page.locator('.pointage-day h3')).toHaveCount(2)
+  await expect(page.locator('.pointage-day h3').first()).toContainText(/7 janvier/i)
+  await expect(page.locator('.pointage-nav')).toContainText('1 / 2')
+  await expect(page.getByRole('button', { name: 'Jour précédent' })).toBeDisabled()
+  const january = page.locator('.pointage-day').filter({ hasText: /7 janvier/i })
+  const friday = page.locator('.pointage-day').filter({ hasText: /8 janvier/i })
+  await expect(friday).not.toBeInViewport()
+  // Bleus, puis oranges, puis rouges.
+  await expect(january.locator('.pointage-chips .pointage-name')).toHaveText(['Martin A.', 'Bernard L.', 'Petit J.', 'Robert P.'])
+  const martin = january.getByRole('button', { name: 'Martin A., séance A' })
   await expect(martin).toHaveClass(/pointage-chip a/)
   await expect(martin).toContainText('marche couloir')
-  await expect(september.getByRole('button', { name: 'Bernard L., séance B' })).toHaveClass(/pointage-chip b/)
-  const petit = september.getByRole('button', { name: 'Petit J., prévu non vu, à dépointer' })
+  await expect(january.getByRole('button', { name: 'Bernard L., séance B' })).toHaveClass(/pointage-chip b/)
+  const petit = january.getByRole('button', { name: 'Petit J., prévu non vu, à dépointer' })
   expect(await petit.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(196, 59, 51)')
-  await expect(september.getByRole('button', { name: 'Robert P., prévu non vu, à dépointer' })).toBeVisible()
-  // Niveau « -- » : capacité 8 ± 1, deux patients vus, avertissement.
-  await expect(september.locator('.pointage-mood')).toHaveText(' --')
-  await expect(september.locator('.pointage-count')).toContainText('1 A · 1 B')
-  await expect(september.locator('.pointage-warning')).toHaveText(' ⚠ 2 pour 8 ± 1')
-  const august = page.locator('.pointage-day').filter({ hasText: /28 août/i })
-  await expect(august.locator('.pointage-below li')).toHaveText(['Bernard L.', 'Martin A.', 'Robert P.'])
+  // Niveau « -- » : total visé 8 ; les rouges comptent tant qu’ils ne sont pas descendus.
+  await expect(january.locator('.pointage-mood')).toHaveText(' --')
+  await expect(january.locator('.pointage-count')).toContainText('1 A · 1 B · 2 ✕')
+  await expect(january.locator('.pointage-total')).toHaveText('= 4')
+  await expect(january.locator('.pointage-target')).toHaveText('visé 8')
+  await expect(january.locator('.pointage-count')).toHaveClass(/warning/)
 
-  // Un rouge dépointé descend (✓) ; un vu retiré descend avec sa séance ; un toucher le remonte.
+  // Un rouge dépointé descend (✓) ; un B retiré descend avec sa séance et son compteur ; un toucher le remonte.
   await petit.click()
-  await expect(september.locator('.pointage-below').getByRole('button', { name: 'Petit J., dépointé, remonter' })).toContainText('✓')
-  await september.getByRole('button', { name: 'Bernard L., séance B' }).click()
-  const removed = september.getByRole('button', { name: 'Bernard L., retiré du pointage, remonter' })
-  await expect(removed).toContainText('Bernard L. (B)')
-  await expect(september.locator('.pointage-count')).toContainText('1 A · 0 B')
-  // Remonter depuis « Non pointés » : choix de la couleur (ici orange) ; un patient non prévu se remonte aussi.
+  await expect(january.locator('.pointage-below').getByRole('button', { name: 'Petit J., dépointé, remonter' })).toContainText('✓')
+  await january.getByRole('button', { name: 'Bernard L., séance B' }).click()
+  const removed = january.getByRole('button', { name: 'Bernard L., retiré du pointage, retiré 1 fois depuis le dernier export, remonter' })
+  await expect(removed).toContainText('Bernard L.1 (B)')
+  await expect(january.locator('.pointage-count')).toContainText('1 A · 0 B · 1 ✕')
+  await expect(january.locator('.pointage-total')).toHaveText('= 2')
   await removed.click()
-  await september.getByRole('group', { name: 'Remonter Bernard L.' }).getByRole('button', { name: 'Orange (B)' }).click()
-  await expect(september.getByRole('button', { name: 'Bernard L., séance B' })).toBeVisible()
-  await september.getByRole('button', { name: 'Bernard L., séance B' }).click()
+  await january.getByRole('group', { name: 'Remonter Bernard L.' }).getByRole('button', { name: 'Orange (B)' }).click()
+  await expect(january.getByRole('button', { name: /Bernard L\., séance B/ })).toBeVisible()
+  await january.getByRole('button', { name: /Bernard L\., séance B/ }).click()
 
+  // Flèche › : jour suivant.
+  await page.getByRole('button', { name: 'Jour suivant' }).click()
+  await expect(friday).toBeInViewport()
+  await expect(page.locator('.pointage-nav')).toContainText('2 / 2')
+
+  // Case « Traité » : le jour reste affiché, puis disparaît à l’ouverture suivante ; il se réaffiche à la demande.
+  await january.getByLabel('Traité').click()
+  await expect(january.getByLabel('Traité')).toBeChecked()
+  await expect(january).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Voir le jour traité' })).toBeVisible()
+  await page.getByRole('button', { name: 'Liste' }).click()
+  await page.getByRole('button', { name: 'Pointage', exact: true }).click()
+  await expect(page.locator('.pointage-day h3')).toHaveCount(1)
+  await expect(page.locator('.pointage-day h3').first()).toContainText(/8 janvier/i)
+  await page.getByRole('button', { name: 'Voir les 2 jours traités' }).click()
+  await expect(page.locator('.pointage-day h3')).toHaveCount(3)
+  await expect(friday).toBeInViewport()
+  await expect(page.locator('.pointage-day').filter({ hasText: /27 novembre/i }).getByLabel('Traité')).toBeDisabled()
+
+  // Export proposé : les deux mois entiers précédents, sans novembre, sans les retirés.
   await page.getByText('Exporter le pointage définitif').click()
-  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('2026-09-01')
-  await page.getByLabel('Du', { exact: true }).fill('2026-08-01')
-  await expect(page.locator('.pointage-preview')).toHaveText('28/08/2026\nPetit\n\n03/09/2026\nréunion\nMartin (marche couloir)')
+  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('2026-12-01')
+  await expect(page.getByLabel('Au', { exact: true })).toHaveValue('2027-01-31')
+  await expect(page.locator('.pointage-preview')).toHaveText('07/01/2027\nréunion\nMartin (marche couloir)\n\n08/01/2027\nPetit')
   await expect(page.locator('.pointage-exported')).toHaveCount(0)
   await page.locator('.pointage-export').getByRole('button', { name: 'Copier' }).click()
   await expect(page.locator('.pointage-exported')).toHaveCount(2)
+  // Après l’export, les compteurs de retraits repartent de zéro.
+  await expect(january.getByRole('button', { name: 'Bernard L., retiré du pointage, remonter' })).toHaveCount(1)
 
   // La journée garde son B et son export habituel.
-  await page.goto('/#/?date=2026-09-03')
+  await page.goto('/#/?date=2027-01-07')
   await expect(page.getByRole('button', { name: 'B pour Bernard Louis' })).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -982,7 +1014,7 @@ test('SPPB dans les repères : chronomètre par épreuve, points par seuils, tot
   await expect.poll(() => bilan.innerText()).toContain('Test des 5 levers de chaise : 11sec')
 })
 
-test('plan 2 : date du jour, position de la journée, triangle rouge, NS à part, + de la fiche, chronomètre en pause, étapes du TUG avec ★, B retirés', async ({ page }) => {
+test('plan 2 : date du jour, position de la journée, triangle rouge, NS à part, + de la fiche, chronomètre en pause, étapes du TUG avec ★', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-24T10:00:00'))
   await page.setViewportSize({ width: 390, height: 360 })
   await page.goto('/')
@@ -1034,14 +1066,4 @@ test('plan 2 : date du jour, position de la journée, triangle rouge, NS à part
   await expect(page.locator('.tests-star-list')).toContainText('1 fois')
   await page.getByRole('button', { name: 'Faire le test TUG' }).click()
   await expect(page.locator('.step-star').first()).toContainText('0 s · 24/09')
-  // Pointage : un B retiré depuis le début de session est compté sur le bouton du patient ; export sur deux mois ronds.
-  await page.goto('/#/?date=2026-09-24')
-  await page.getByRole('button', { name: 'B pour Bernard Louis' }).click()
-  await page.goto('/#/patients?vue=pointage')
-  await page.getByLabel('Début de session').fill('2026-09-01')
-  await page.getByRole('button', { name: /Bernard L\., séance B/ }).click()
-  await expect(page.getByRole('button', { name: /Bernard L\., retiré du pointage, retiré 1 fois/ })).toBeVisible()
-  await page.getByText('Exporter le pointage définitif').click()
-  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('2026-09-01')
-  await expect(page.getByLabel('Au', { exact: true })).toHaveValue('2026-10-31')
 })
