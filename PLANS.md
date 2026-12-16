@@ -58,9 +58,12 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - Raccourcis par mois en haut : retirés.
 7. **Pointage — export définitif proposé par défaut** : les deux mois entiers précédant la période en cours (en décembre : octobre et novembre ; en février : décembre et janvier), dates modifiables en cas de retard.
 8. **Export définitif — pause** : le mot « Pause » n'apparaît plus ; un patient en pause va dans « Pas vus », avec son motif entre parenthèses s'il y en a un.
-9. **Pointage — totaux de la carte** : A, B et rouges (prévus non vus) comptés, plus le total en évidence (ex. « 8 A · 1 B · 1 ✕ — 10 ») ; un rouge compte tant qu'il n'est pas descendu dans « Non pointés ».
-10. **Pointage — compteur de retraits** (petit chiffre = nombre de fois où un B a été descendu dans « Non pointés ») : remis à zéro tous les 2 mois, sans s'effacer pendant qu'on pointe en plusieurs fois.
-   - À décider : compteur calculé par période de 2 mois (octobre-novembre, décembre-janvier…) d'après la date de la carte, ce qui rend inutile le champ « Début de session » ; lettre ou signe des rouges dans les totaux ; patient vu puis mis en pause le même jour (export définitif : rien sur la pause ?).
+9. **Pointage — totaux de la carte** : A, B et rouges (prévus non vus, signe ✕) comptés, plus le total (ex. « 8 A · 1 B · 1 ✕ — 10 ») ; un rouge compte tant qu'il n'est pas descendu dans « Non pointés ». Le **total visé** (10, ± 1 par signe H du jour) est toujours affiché, plus en évidence que le reste.
+10. **Pointage — ordre dans la carte** : bleus (A), puis oranges (B), puis rouges en bas (au lieu de l'ordre de la tournée).
+11. **Pointage — une journée par écran** : chaque carte prend la page entière ; glisser pour passer à la journée d'avant ou d'après (remplace le défilement vers le bas du point 6).
+12. **Pointage — compteur de retraits** (petit chiffre = nombre de fois où un B a été descendu dans « Non pointés ») : remis à zéro à chaque nouvelle période de pointage, sans s'effacer pendant qu'on pointe en plusieurs fois ; le champ « Début de session » disparaît.
+   - Accord pour une période de 2 mois, mais il arrive de facturer 3 mois d'un coup : à décider entre période fixe de 2 mois et « depuis le dernier export définitif » (voir réponse du 16/12).
+   - À décider : patient vu puis mis en pause le même jour (export définitif : rien sur la pause ?) ; flèches ‹ › en plus du glissement, pour l'ordinateur.
 
 ## Plan 4 — pour plus tard
 
