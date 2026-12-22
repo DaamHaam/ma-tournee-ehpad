@@ -31,4 +31,11 @@ describe('catalogue lu sur Convex', () => {
     await loadStoredCatalogs()
     expect(latestCatalog().number).toBe(1)
   })
+
+  it('ne télécharge pas la version complète quand le numéro publié n’est pas plus récent', async () => {
+    const paths: string[] = []
+    const fetcher = (async (_url: string, init: RequestInit) => { paths.push(JSON.parse(String(init.body)).path); return { ok: true, json: async () => ({ status: 'success', value: { number: 1, publishedAt: 1 } }) } }) as unknown as typeof fetch
+    expect(await refreshCatalog(fetcher)).toBeNull()
+    expect(paths).toEqual(['catalog:latest'])
+  })
 })
