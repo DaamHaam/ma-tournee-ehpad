@@ -56,6 +56,7 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - Décidé (24/12) : « Suivi : » aussi quand du texte est dicté, pour les transmissions rapides ; pas pour un bilan prédéfini (bilan initial, marche / équilibre…).
    - Décidé : « Suivi : », puis les tests, puis le texte dicté ; exclu pour tous les bilans prédéfinis, gardé pour un test ouvert seul par le « + » (TUG, Tinetti…).
 14. **Bug — « Tests reconnus » repropose des tests déjà saisis dans les Repères** (24/12) : dès le premier ✨, « Enregistrer les mesures » propose des tests venus des Repères, déjà dans l'historique (ex. 10 m et périmètre de marche remplis dans les Repères) ; gênant au quotidien. Cause : la comparaison ne se fait qu'avec les mesures déjà validées du bilan (`bilanMeasures`), pas avec les Repères (`BilanPage.tsx`, après ✨). Correction : ne proposer que les tests dictés absents des Repères ou de valeur différente.
+15. **Copier un bilan = copier seulement** (24/12) : retirer la question « TUG : recopié dans NetSoin ? » posée à la copie d'un bilan contenant un test NS non validé (décidée au Plan 2, point 13). La recopie dans NetSoin se valide seulement par le ✓ du bouton NS ; la copie continue de cocher « Trans ».
 
 ## Plan 3 — pointage (livré en v0.46.0)
 
