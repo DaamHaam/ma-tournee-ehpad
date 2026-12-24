@@ -52,8 +52,9 @@ Hors des plans de ce dépôt (Plan 3 ci-dessous inchangé) :
    - pour les 5 levers de chaise : une case « impossible » (pas de temps ; aujourd'hui il existe déjà « Lever impossible bras croisés », à vérifier / simplifier) ;
    - points et score /12 calculés avec ces cases, compte rendu cohérent.
 6 à 12. **Pointage** : livrés en v0.46.0 (16/12), voir plus bas « Plan 3 — pointage (v0.46.0) » et « Tests à valider ».
-13. **Transmission « Suivi : »** (24/12) : quand la séance n'a donné que des mesures objectives (1, 2 ou 3 tests, sans autre repère ni texte dicté), le bilan commence par une ligne « Suivi : », puis une ligne par test (« Nombre de passages assis-debout en 30s : 9, sans accoudoirs », « Timed Up and Go : 15sec »). Retouchable à la main.
-   - À décider : si une courte phrase est aussi dictée, garder « Suivi : » ou non.
+13. **Transmission « Suivi : »** (24/12) : quand la séance a donné des mesures objectives (1, 2 ou 3 tests), le bilan commence par une ligne « Suivi : », puis une ligne par test (« Nombre de passages assis-debout en 30s : 9, sans accoudoirs », « Timed Up and Go : 15sec »). Retouchable à la main.
+   - Décidé (24/12) : « Suivi : » aussi quand du texte est dicté, pour les transmissions rapides ; pas pour un bilan prédéfini (bilan initial, marche / équilibre…).
+   - À décider : place du texte dicté (après « Suivi : » et les tests, ou entre les deux) ; exclusion de tous les bilans prédéfinis ou seulement de certains.
 14. **Bug — « Tests reconnus » repropose des tests déjà saisis dans les Repères** (24/12) : après un ✨, un nouveau ✨ (autres tests ajoutés entre-temps) affiche à nouveau « Enregistrer les mesures » pour des tests venus des Repères, déjà dans l'historique. Cause : la comparaison ne se fait qu'avec les mesures déjà validées du bilan (`bilanMeasures`), pas avec les Repères (`BilanPage.tsx`, après ✨). Correction : ne proposer que les tests dictés absents des Repères ou de valeur différente.
 
 ## Plan 3 — pointage (livré en v0.46.0)
